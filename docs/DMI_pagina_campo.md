@@ -19,7 +19,7 @@ Una pagina che giocatori e GM tengono aperta durante lo scontro:
 ```
 App DMI (PC giocatore)                 dodos-table.it/dmi-campo/              App DMI (PC GM)
   └─ bridge 127.0.0.1:32177              (bacheca condivisa)                    └─ bridge
-       │ /export ogni 2,5s                    ▲          │ long-poll                 │
+       │ /export ogni 2,5s                    ▲          │ poll 2,5s                 │
        ▼                                      │          ▼                           ▼
   sito /campo ── publish.php (se cambia) ─────┘    events.php ─────────────► sito /campo
        │
@@ -33,7 +33,7 @@ App DMI (PC giocatore)                 dodos-table.it/dmi-campo/              Ap
    - entrata in campo, uscita (`inField: false`), oppure cambio di nome, immagine o valori;
    - una scheda mai entrata in campo non viene annunciata;
    - si pubblica solo dopo aver letto lo storico della bacheca, e le firme appena spedite restano in memoria finché la bacheca non le restituisce, così niente doppioni.
-3. **Ricezione**: long-poll su `dmi-campo/events.php`, con lo stesso ciclo di Attività. Di ogni `schedaId` vale l'ultimo messaggio (id più alto); si mostrano quelli con `inField: true`.
+3. **Ricezione**: polling breve (ogni 2,5 s) su `dmi-campo/events.php`, con lo stesso ciclo di Attività. Di ogni `schedaId` vale l'ultimo messaggio (id più alto); si mostrano quelli con `inField: true`.
 4. **Bersaglio**: click su un avversario → `POST http://127.0.0.1:32177/api/sheets/{idPropria}` con body `{"target":{"elusion":…,"def":…,"men":…}}` e header `Authorization: Bearer <token>`. L'esito compare fra le due zone.
 
 La bacheca del campo (`dmi-campo/`) è separata da quella di Attività (`dmi-hosting/`): stesso contratto HTTP, archivi distinti.
@@ -84,7 +84,7 @@ Nota: i campi `stats[X].evolution` ed `stats[X].equip` **non** si leggono, perch
 - L'immagine si pubblica **originale** (data URI da centinaia di KB), senza ridimensionarla.
 - I valori difensivi sono calcolati nel sito con le formule dell'app, invece di farli esporre al bridge.
 - Il GM usa lo stesso programma: anche lui seleziona le sue schede e bersaglia i giocatori.
-- Ricezione con il long-poll già esistente invece di un polling ogni 2-3 s: le novità arrivano subito.
+- Ricezione con lo stesso ciclo di Attività: in origine long-poll, poi polling breve ogni 2,5 s perché su hosting condiviso il long-poll occupava un processo PHP per visitatore.
 
 ## Handover backend
 

@@ -25,7 +25,7 @@ Il client è già scritto e non va cambiato: il backend deve rispettare il contr
 
 Codice client di riferimento (repo `campagna-dmi`):
 - `app/lib/attivitaHosting.ts`: chiamate HTTP (`scaricaEventi`, `pubblicaEvento`, `apriEnvelope`) e i due URL (`URL_HOSTING`, `URL_CAMPO`).
-- `app/lib/useFeedAttivita.ts`: ciclo di long-poll.
+- `app/lib/useFeedAttivita.ts`: ciclo di polling breve (pausa 2,5 s dopo ogni risposta, backoff 3–30 s sugli errori, timeout 10 s).
 - `app/lib/useCampo.ts`, `app/lib/campo.ts`: cosa pubblica e legge la pagina Campo.
 
 ---

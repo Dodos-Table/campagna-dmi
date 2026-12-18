@@ -33,5 +33,5 @@ export interface EventoAttivita extends EventoPubblicato {
     id: number;
 }
 
-/** `disconnesso` = il long-poll è caduto e sta ritentando con backoff. */
+/** `disconnesso` = il polling della bacheca è caduto e sta ritentando con backoff. */
 export type StatoFeed = "avvio" | "connesso" | "disconnesso";

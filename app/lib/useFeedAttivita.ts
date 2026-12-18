@@ -5,6 +5,8 @@ import type { StatoFeed } from "~/types/attivita";
 /** Attesa dopo una caduta, raddoppiata a ogni tentativo fallito. */
 const BACKOFF_INIZIALE_MS = 3_000;
 const BACKOFF_MASSIMO_MS = 30_000;
+/** Pausa fra una risposta riuscita e la richiesta successiva: il server risponde subito. */
+const POLL_MS = 2_500;
 
 function attendi(ms: number, signal: AbortSignal): Promise<void> {
     return new Promise((risolvi) => {
@@ -23,13 +25,13 @@ export interface FeedAttivita<T> {
 }
 
 /**
- * Feed condiviso in tempo reale, senza WebSocket: il server tiene aperta ogni
- * richiesta `?since=N` finché non ha qualcosa da dire (~25s di attesa massima),
- * quindi il ciclo qui sotto è una catena di richieste lunghe, non un polling.
+ * Feed condiviso quasi in tempo reale, senza WebSocket: polling breve.
+ * `?since=N` risponde subito (anche con `events: []`), quindi fra una risposta
+ * riuscita e la successiva si aspetta `POLL_MS`; dopo un errore vale il backoff.
  *
  * `attivo` a `false` non apre nulla: la pagina mostra il feed solo a scheda
- * collegata, e tenere una connessione perennemente aperta su contenuto che
- * nessuno sta guardando è solo traffico sprecato.
+ * collegata, e interrogare la bacheca per contenuto che nessuno sta guardando
+ * è solo traffico sprecato.
  *
  * `base` è la bacheca da ascoltare; `normalizza` sceglie quali eventi tenere
  * e in che forma (`null` = scartato). Entrambi devono essere stabili: ogni
@@ -60,8 +62,8 @@ export default function useFeedAttivita<T extends { id: number }>(
     useEffect(() => {
         if (!attivo) return;
 
-        // A scheda nascosta non ha senso tenere aperta una connessione che si
-        // riapre ogni 25s: alla riapertura si riparte da `lastId` e si recupera tutto.
+        // A scheda nascosta non ha senso interrogare la bacheca: alla riapertura
+        // si riparte da `lastId` e si recupera tutto.
         if (typeof document !== "undefined" && document.hidden) return;
 
         const controller = new AbortController();
@@ -78,14 +80,14 @@ export default function useFeedAttivita<T extends { id: number }>(
             });
         };
 
-        /** Primo avvio: cursore e storico. Le richieste sono immediate, non long-poll. */
+        /** Primo avvio: cursore e storico. */
         const avvia = async () => {
-            // Senza `since` la risposta è immediata e porta solo il cursore.
+            // Senza `since` la risposta porta solo il cursore.
             const iniziale = await scaricaEventi(base, null, normalizza, signal);
             if (signal.aborted) return;
 
-            // Con archivio vuoto un `?since=0` resterebbe appeso 25s ritardando il
-            // primo render: lo storico si chiede solo se c'è qualcosa da chiedere.
+            // Con archivio vuoto `?since=0` sarebbe una richiesta inutile (e col
+            // server vecchio resterebbe appesa): lo storico si chiede solo se c'è.
             if (iniziale.lastId <= 0) {
                 cursore.current = iniziale.lastId;
                 return;
@@ -98,13 +100,20 @@ export default function useFeedAttivita<T extends { id: number }>(
             cursore.current = Math.max(iniziale.lastId, storico.lastId);
         };
 
-        /** Un giro di long-poll: resta appeso fino al prossimo evento o a ~25s. */
+        /** Un giro di polling: chiede gli eventi successivi a `da`. */
         const attendiNovita = async (da: number) => {
             const risposta = await scaricaEventi(base, da, normalizza, signal);
             if (signal.aborted) return;
 
+            // Cursore oltre `lastId`: archivio azzerato sul server. Si riparte da
+            // cursore e storico, altrimenti i nuovi id (bassi) non arriverebbero mai.
+            if (risposta.lastId < da) {
+                cursore.current = null;
+                return;
+            }
+
             aggiungi(risposta.eventi);
-            cursore.current = Math.max(da, risposta.lastId);
+            cursore.current = risposta.lastId;
         };
 
         /** Segnala la caduta, aspetta, e restituisce l'attesa del prossimo tentativo. */
@@ -130,6 +139,9 @@ export default function useFeedAttivita<T extends { id: number }>(
                     setStato("connesso");
                     setErrore(null);
                     attesa = BACKOFF_INIZIALE_MS;
+
+                    // Interrotta dall'abort (smontaggio, scheda nascosta): il while esce.
+                    await attendi(POLL_MS, signal);
                 } catch (e: unknown) {
                     if (signal.aborted) return;
                     attesa = await inciampa(e, attesa);
