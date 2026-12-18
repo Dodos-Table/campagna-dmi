@@ -21,8 +21,8 @@ export function meta({ }: Route.MetaArgs) {
 export default function Attivita() {
     const dmiBridge = useDmiBridge({ pollMs: POLL_BRIDGE_MS });
 
-    // Il feed compare solo a scheda collegata: senza bridge il long-poll resterebbe
-    // aperto di continuo su contenuto che il gate qui sotto non mostra comunque.
+    // Il feed compare solo a scheda collegata: senza bridge il polling continuerebbe
+    // a vuoto su contenuto che il gate qui sotto non mostra comunque.
     const feed = useFeedAttivita(URL_HOSTING, dmiBridge.stato === "connesso", normalizzaEvento);
     const { idPropri, erroreInvio } = usePubblicaLog(dmiBridge);
 

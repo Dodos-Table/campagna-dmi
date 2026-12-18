@@ -17,6 +17,9 @@ const MESSAGGIO_VUOTO = "(vuoto)";
 /** Autore di ripiego per gli eventi che non portano un payload nostro (test da curl, voci vecchie). */
 const AUTORE_IGNOTO = "?";
 
+/** `events.php` risponde in decine di ms: oltre questo il server ha un problema. */
+const TIMEOUT_MS = 10_000;
+
 export interface RispostaEventi<T> {
     lastId: number;
     eventi: T[];
@@ -108,10 +111,11 @@ export function normalizzaEvento(grezzo: unknown): EventoAttivita | null {
 /**
  * Legge il feed condiviso.
  *
- * `since === null` chiede solo il cursore: torna subito, con `eventi` vuoto.
- * Con un `since` numerico il server tiene aperta la connessione finché non
- * arriva un evento più recente, e la chiude a ~25s se non succede nulla:
- * è il long-poll su cui si regge il tempo reale, quindi niente timeout nostro.
+ * `since === null` chiede solo il cursore, con `eventi` vuoto.
+ * Con un `since` numerico torna subito gli eventi successivi (anche nessuno):
+ * il ritmo del polling lo decide il chiamante.
+ * Oltre `TIMEOUT_MS` la richiesta è considerata fallita, così un server appeso
+ * non ferma il ciclo.
  */
 export async function scaricaEventi<T>(
     base: string,
@@ -121,11 +125,17 @@ export async function scaricaEventi<T>(
 ): Promise<RispostaEventi<T>> {
     const url = since === null ? `${base}events.php` : `${base}events.php?since=${since}`;
 
+    const timeout = AbortSignal.timeout(TIMEOUT_MS);
+    const segnale = signal ? AbortSignal.any([signal, timeout]) : timeout;
+
     let res: Response;
     try {
-        res = await fetch(url, { cache: "no-store", signal });
+        res = await fetch(url, { cache: "no-store", signal: segnale });
     } catch (errore) {
         if (errore instanceof DOMException && errore.name === "AbortError") throw errore;
+        if (errore instanceof DOMException && errore.name === "TimeoutError") {
+            throw new Error(`Bacheca: nessuna risposta entro ${TIMEOUT_MS / 1000} s.`);
+        }
         throw new Error("Bacheca non raggiungibile: controlla la connessione.");
     }
 
