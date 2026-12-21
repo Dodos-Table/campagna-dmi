@@ -16,7 +16,7 @@ import "~/assets/css/attivita.css";
 import "~/assets/css/campo.css";
 
 /** Ogni quanto rileggere la scheda per accorgersi di entrate/uscite dal campo e cambi di valori. */
-const POLL_BRIDGE_MS = 2500;
+const POLL_BRIDGE_MS = 5000;
 
 export function meta({ }: Route.MetaArgs) {
     return [
