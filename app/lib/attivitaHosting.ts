@@ -18,7 +18,7 @@ const MESSAGGIO_VUOTO = "(vuoto)";
 const AUTORE_IGNOTO = "?";
 
 /** `events.php` risponde in decine di ms: oltre questo il server ha un problema. */
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 30_000;
 
 export interface RispostaEventi<T> {
     lastId: number;
