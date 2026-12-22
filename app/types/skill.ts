@@ -4,16 +4,19 @@
 // renderebbe impossibile leggere `skill.variants[grado]`.
 
 /**
- * Scheda della skill al singolo grado. `effect` e `mp` ci sono sempre;
- * `range`, `duration` e `damageBase` sono override: se assenti vale il campo
- * omonimo di primo livello della skill.
+ * Scheda della skill al singolo grado. `effect` c'è sempre; gli altri campi
+ * sono override: se assenti vale il campo omonimo di primo livello della skill.
  */
 export interface SkillVariant {
     effect: string;
-    mp: number;
+    mp?: number;
+    mpCondition?: string;
+    element?: string;
+    target?: string;
     range?: string;
     duration?: string;
     damageBase?: number;
+    modifier?: number;
 }
 
 export interface Skill {
@@ -24,24 +27,28 @@ export interface Skill {
     /** Assente su alcune voci del catalogo. */
     categoryTags?: string;
     grades: string[];
-    /** Di norma un numero, ma una voce riporta un intervallo ("1–2"). */
-    page: number | string;
+    /** Di norma un numero, ma alcune voci riportano un intervallo ("1–2") o nulla. */
+    page?: number | string;
     source: string;
     role: string;
     action: string;
     roll: string;
     mp: number;
+    /** Costo descritto a parole, quando non è un numero fisso di MP. */
+    mpCondition?: string;
     element: string;
     save: string;
     target: string;
     range: string;
-    duration: string;
+    duration?: string;
     damageBase: number;
     modifier: number;
     summary: string;
     requirements: string;
     notes: string;
-    /** Chiavi osservate: Lesser, Great, Greater, Perfect, Unico, Base. */
+    /** Regole valide per tutti i gradi. */
+    generalRules?: string;
+    /** Chiavi osservate: Lesser, Great, Greater, Perfect, Unico, o l'elemento per Magic Affinity. */
     variants: Record<string, SkillVariant>;
     effect?: string;
     repeatable?: boolean;

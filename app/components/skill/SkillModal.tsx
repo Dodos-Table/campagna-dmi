@@ -127,13 +127,13 @@ function CorpoSkill(prop: Readonly<CorpoSkillProp>) {
                 <Campo etichetta="Tempo azione" valore={skill.action} />
                 <Campo etichetta="Tiro" valore={skill.roll} />
                 <Campo etichetta="Mana" valore={campi.mp} mostraZero={true} />
-                <Campo etichetta="Elemento" valore={skill.element} />
+                <Campo etichetta="Elemento" valore={campi.element} />
                 <Campo etichetta="Tiro salvezza" valore={skill.save} />
-                <Campo etichetta="Bersaglio" valore={skill.target} />
+                <Campo etichetta="Bersaglio" valore={campi.target} />
                 <Campo etichetta="Gittata" valore={campi.range} />
                 <Campo etichetta="Durata" valore={campi.duration} />
                 <Campo etichetta="Danno base" valore={campi.damageBase} />
-                <Campo etichetta="Modificatore" valore={skill.modifier ? `${skill.modifier}%` : ""} />
+                <Campo etichetta="Modificatore" valore={campi.modifier ? `${campi.modifier}%` : ""} />
             </div>
 
             {skill.requirements && (
@@ -153,6 +153,13 @@ function CorpoSkill(prop: Readonly<CorpoSkillProp>) {
                 <div className="mt-2">
                     <p>Effetto ({gradoSelezionato}):</p>
                     <p className="skill-effetto">{campi.effect}</p>
+                </div>
+            )}
+
+            {skill.generalRules && (
+                <div className="mt-2">
+                    <p>Regole generali:</p>
+                    <p>{skill.generalRules}</p>
                 </div>
             )}
 

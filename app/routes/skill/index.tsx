@@ -31,6 +31,11 @@ const CATEGORY_FILTERS = [
     ...JSON_CATEGORY
 ]
 
+/** Per la ricerca: ignora maiuscole, accenti e tipo di apostrofo. */
+function normalizza(testo: string): string {
+    return testo.normalize("NFD").replace(/\p{M}/gu, "").replace(/’/g, "'").trim().toLowerCase()
+}
+
 export default function Skill() {
     const dmiBridge = useDmiBridge();
 
@@ -42,6 +47,8 @@ export default function Skill() {
 
     const [categoriaFilter, setCategoriaFilter] = useState(0)
     const nextCategoryFilter = (e: ChangeEvent<HTMLSelectElement>) => setCategoriaFilter(Number.parseInt(e.target.value))
+
+    const [ricerca, setRicerca] = useState("")
 
     const activeSkillId = useMemo(() => {
         if (!dmiBridge.dati) {
@@ -68,11 +75,13 @@ export default function Skill() {
 
     const visibleSkill = useMemo(
         () => {
+            const cercato = normalizza(ricerca)
             return skills
+                .filter(skill => normalizza(skill.name).includes(cercato))
                 .filter(skill => MP_FILTERS[mpFilter].match(skill))
                 .filter(skill => CATEGORY_FILTERS[categoriaFilter].match(skill))
         },
-        [mpFilter, categoriaFilter]
+        [mpFilter, categoriaFilter, ricerca]
     )
     const activeSkill = visibleSkill.filter(elem => activeSkillId.has(elem.key))
     const remainingSkill = visibleSkill.filter(elem => !activeSkillId.has(elem.key))
@@ -83,6 +92,17 @@ export default function Skill() {
 
         <p>Qui è presente la lista di skill selezionabili sulla scheda, alcune di queste skill necessitano di mana (MP).</p>
         <p>Se l'integrazione con la scheda è attiva, e il personaggio selezionato non ha MP, le skill magiche verranno <span className="text-gray-500 line-through">segnate</span></p>
+
+        <div className="text-center my-4">
+            <input
+                type="search"
+                className="btn"
+                value={ricerca}
+                onChange={(e) => setRicerca(e.target.value)}
+                placeholder="Cerca una skill per nome"
+                aria-label="Cerca una skill per nome"
+            />
+        </div>
 
         <div className="grid md:grid-cols-2 md:grid-rows-1 grid-rows-2 gap-4 text-center">
             <div>

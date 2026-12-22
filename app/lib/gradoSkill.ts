@@ -155,21 +155,29 @@ export function corrispondeAlPersonaggio(grado: string, gradoPersonaggio: GradoS
 
 export interface CampiSkill {
     effect: string;
-    mp: number;
+    /** Costo in MP, o la sua descrizione quando non è un numero fisso. */
+    mp: number | string;
+    element: string;
+    target: string;
     range: string;
     duration: string;
     damageBase: number;
+    modifier: number;
 }
 
 /** Campi della skill al grado indicato: la variante sovrascrive il valore generale. */
 export function campiVariante(skill: Skill, grado: string): CampiSkill {
     const variante = skill.variants[grado];
+    const mp = variante?.mp ?? skill.mp;
 
     return {
         effect: variante?.effect ?? skill.effect ?? "",
-        mp: variante?.mp ?? skill.mp,
+        mp: mp > 0 ? mp : (variante?.mpCondition ?? skill.mpCondition ?? mp),
+        element: variante?.element ?? skill.element,
+        target: variante?.target ?? skill.target,
         range: variante?.range ?? skill.range,
-        duration: variante?.duration ?? skill.duration,
+        duration: variante?.duration ?? skill.duration ?? "",
         damageBase: variante?.damageBase ?? skill.damageBase,
+        modifier: variante?.modifier ?? skill.modifier,
     };
 }
