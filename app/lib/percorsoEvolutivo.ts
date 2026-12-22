@@ -5,6 +5,14 @@ import type {
     NodoEvoluzioneData,
 } from "~/types/evoluzioni";
 import type { DmiBonuses, DmiEvolutionStep, DmiExport } from "~/types/dmi";
+import bonusEvoluzioni from "~/data/bonusEvoluzioni.json";
+
+/**
+ * Bonus di ogni evoluzione del catalogo dell'app: la scheda riporta solo quelli già ottenuti.
+ * shortcut: copia statica, da rigenerare quando l'app aggiorna il catalogo
+ * (vedi `docs/DMI_ottenere le evoluzioni.md`).
+ */
+const CATALOGO = new Map<string, DmiBonuses>(Object.entries(bonusEvoluzioni));
 
 /** Ordine di visualizzazione dei bonus, uguale a quello della scheda nell'app DMI. */
 const SIGLE_BONUS: (keyof DmiBonuses)[] = ["HP", "MP", "ATK", "DEF", "AGL", "INTMEN"];
@@ -70,8 +78,22 @@ function inOrdine(storia: DmiEvolutionStep[]): DmiEvolutionStep[] {
 }
 
 /**
+ * L'app salva le evoluzioni disponibili in un'unica stringa, unite da ", ".
+ * Alcuni nomi contengono a loro volta una virgola: il catalogo dice quali pezzi riunire.
+ */
+function evoluzioniDisponibili(valore: unknown): string[] {
+    const nomi: string[] = [];
+    for (const pezzo of testo(valore).split(",").map(testo).filter(Boolean)) {
+        const unito = `${nomi.at(-1)}, ${pezzo}`;
+        if (CATALOGO.has(unito)) nomi[nomi.length - 1] = unito;
+        else nomi.push(pezzo);
+    }
+    return [...new Set(nomi)];
+}
+
+/**
  * Costruisce il percorso evolutivo del personaggio a partire da `evolutionHistory`:
- * una catena lineare di evoluzioni ottenute, chiusa dalla prossima evoluzione dichiarata.
+ * una catena lineare di evoluzioni ottenute, che si dirama nelle evoluzioni disponibili.
  */
 export function percorsoEvolutivo(dati: DmiExport): AlberoEvolutivo {
     const identity = dati.character.identity;
@@ -97,10 +119,17 @@ export function percorsoEvolutivo(dati: DmiExport): AlberoEvolutivo {
         if (forma) nodi.push({ id: "attuale", nome: forma, tipo: "passo" });
     }
 
+    const archi: ArcoEvoluzione[] = nodi
+        .slice(1)
+        .map((nodo, indice) => ({ da: nodi[indice].id, a: nodo.id }));
+
+    // Ogni evoluzione disponibile è un ramo a sé, che parte dall'ultimo passo.
     const ultimo = nodi.at(-1);
-    const prossima = testo(identity.nextEvolution);
-    if (prossima && !(ultimo && stessoNome(ultimo.nome, prossima))) {
-        nodi.push({ id: "prossimo", nome: prossima, tipo: "prossimo" });
+    for (const nome of evoluzioniDisponibili(identity.nextEvolution)) {
+        if (ultimo && stessoNome(ultimo.nome, nome)) continue;
+        const id = `prossimo-${nome}`;
+        nodi.push({ id, nome, tipo: "prossimo", bonus: bonusVisibili(CATALOGO.get(nome)) });
+        if (ultimo) archi.push({ da: ultimo.id, a: id });
     }
 
     const corrente = testo(identity.currentEvolution);
@@ -108,10 +137,6 @@ export function percorsoEvolutivo(dati: DmiExport): AlberoEvolutivo {
     const attuale =
         passi.find((n) => corrente && stessoNome(n.nome, corrente)) ?? passi.at(-1);
     if (attuale) attuale.attuale = true;
-
-    const archi: ArcoEvoluzione[] = nodi
-        .slice(1)
-        .map((nodo, indice) => ({ da: nodi[indice].id, a: nodo.id }));
 
     return {
         id: dati.character.id,

@@ -1,4 +1,4 @@
-/** `passo` = evoluzione già ottenuta, `prossimo` = quella dichiarata come successiva. */
+/** `passo` = evoluzione già ottenuta, `prossimo` = una di quelle disponibili dalla forma attuale. */
 export type TipoNodo = "passo" | "prossimo";
 
 /** Bonus di un'evoluzione già formattato per la vista, es. `{ sigla: "ATK", valore: "+5" }`. */
